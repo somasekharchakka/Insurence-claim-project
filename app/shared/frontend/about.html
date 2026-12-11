@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>About Us | NexClaim</title>
+    <link rel="stylesheet" href="/static/i18n.css">
+    <style>
+        :root {
+            --primary: #4A7C59;
+            --primary-light: #C8D5B9;
+            --primary-dark: #3A6347;
+            --secondary: #F3F7F0;
+            --text: #2C3E50;
+            --text-light: #596E79;
+            --bg: #FAFCFA;
+            --surface: #FFFFFF;
+            --glass-bg: rgba(255, 255, 255, 0.85);
+            --glass-border: rgba(255, 255, 255, 0.4);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', -apple-system, sans-serif; }
+        body { background-color: var(--bg); color: var(--text); line-height: 1.6; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+        
+        nav { background: var(--glass-bg); backdrop-filter: blur(10px); position: sticky; top: 0; z-index: 100; border-bottom: 1px solid var(--glass-border); box-shadow: 0 4px 30px rgba(0,0,0,0.03); }
+        .nav-container { display: flex; justify-content: space-between; align-items: center; padding: 20px 0; }
+        .logo { font-size: 24px; font-weight: 700; color: var(--primary); text-decoration: none; display: flex; align-items: center; gap: 10px; }
+        .nav-links { display: flex; gap: 30px; align-items: center; }
+        .nav-links a { text-decoration: none; color: var(--text); font-weight: 500; transition: color 0.3s; }
+        .nav-links a:hover { color: var(--primary); }
+        .btn { padding: 12px 28px; border-radius: 8px; border: none; cursor: pointer; font-weight: 600; text-decoration: none; transition: all 0.3s; }
+        .btn-primary { background-color: var(--primary); color: white; }
+        .btn-primary:hover { background-color: var(--primary-dark); transform: translateY(-2px); box-shadow: 0 4px 15px rgba(124, 154, 146, 0.3); }
+
+        .page-header { padding: 80px 0 40px; text-align: center; }
+        .page-header h1 { font-size: 48px; color: var(--primary-dark); margin-bottom: 20px; }
+        .page-header p { font-size: 18px; color: var(--text-light); max-width: 800px; margin: 0 auto; }
+
+        .mission-vision { padding: 60px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+        .mv-card { background: var(--surface); padding: 40px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
+        .mv-card h3 { color: var(--primary); font-size: 24px; margin-bottom: 15px; }
+
+        .founders { padding: 80px 0; background: var(--surface); }
+        .founders h2 { text-align: center; font-size: 36px; color: var(--primary-dark); margin-bottom: 50px; }
+        .founder-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; }
+        .founder-card { 
+            background: var(--glass-bg); backdrop-filter: blur(20px); border: 1px solid var(--glass-border);
+            border-radius: 20px; padding: 40px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .founder-card:hover { transform: translateY(-10px); box-shadow: 0 20px 40px rgba(74, 124, 89, 0.15); }
+        .founder-img { width: 150px; height: 150px; border-radius: 50%; object-fit: cover; margin: 0 auto 20px; border: 4px solid var(--primary-light); }
+        .founder-card h3 { font-size: 22px; color: var(--text); margin-bottom: 5px; }
+        .founder-card h4 { font-size: 16px; color: var(--primary); margin-bottom: 20px; font-weight: 500; }
+        .founder-card p { font-size: 14px; color: var(--text-light); line-height: 1.6; }
+
+        @media(max-width: 900px) { .founder-grid, .mission-vision { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <nav>
+        <div class="container nav-container">
+            <a href="/" class="logo">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                NexClaim
+            </a>
+            <div class="nav-links">
+                <a href="/" data-i18n="nav_home">Home</a>
+                <a href="/about" style="color: var(--primary);" data-i18n="nav_about">About</a>
+                <a href="/partner" data-i18n="nav_partner">Partner With Us</a>
+                <a href="/#reviews" data-i18n="nav_reviews">Reviews</a>
+                <a href="/help" data-i18n="nav_help">Help</a>
+                <a href="/contact" data-i18n="nav_contact">Contact</a>
+                
+                <div class="lang-switcher">
+                    <button class="lang-btn" id="currentLangBtn">🌐 EN ▼</button>
+                    <div class="lang-dropdown">
+                        <div class="lang-option" onclick="window.I18N.setLanguage('en')">🇬🇧 English</div>
+                        <div class="lang-option" onclick="window.I18N.setLanguage('hi')">🇮🇳 हिन्दी</div>
+                        <div class="lang-option" onclick="window.I18N.setLanguage('te')">🇮🇳 తెలుగు</div>
+                    </div>
+                </div>
+
+                <button class="theme-btn" id="themeToggleBtn" onclick="toggleTheme()" title="Toggle Dark Mode">🌙</button>
+
+                <a href="/" class="btn btn-primary" data-i18n="nav_login">Login</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container page-header">
+        <h1 data-i18n="about_title">About NexClaim</h1>
+        <p data-i18n="about_desc">NexClaim is an AI-powered Insurance Claim Pre-Assessment Platform designed to simplify and accelerate healthcare insurance claim processing. The platform combines OCR, NLP, policy validation, confidence scoring, risk assessment, explainable AI, and human review workflows to help insurance providers process claims more efficiently while maintaining transparency and human oversight.</p>
+    </div>
+
+    <div class="container mission-vision">
+        <div class="mv-card">
+            <h3 data-i18n="our_mission">Our Mission</h3>
+            <p data-i18n="mission_desc">To reduce claim processing time, improve assessment accuracy, and provide explainable AI-assisted decision support for healthcare insurance claims.</p>
+        </div>
+        <div class="mv-card">
+            <h3 data-i18n="our_vision">Our Vision</h3>
+            <p data-i18n="vision_desc">To build a reliable and intelligent insurance ecosystem where policyholders receive faster claim assessments and reviewers are empowered with accurate, explainable insights.</p>
+        </div>
+    </div>
+
+    <section class="founders">
+        <div class="container">
+            <h2 data-i18n="meet_founders">Meet The Founders</h2>
+            <div class="founder-grid">
+                
+                <div class="founder-card">
+                    <img src="https://drive.google.com/thumbnail?id=15ze0HydbKY6egLDj813zpTKnKE67zWFf&sz=w200-h200" alt="Jahnavi Chevuri" class="founder-img">
+                    <h3>Jahnavi Chevuri</h3>
+                    <h4 data-i18n="founder1_role">AI Engineer & Full Stack Developer</h4>
+                    <p data-i18n="founder1_desc">Passionate about Artificial Intelligence, Machine Learning, and Software Engineering. Contributed to the AI Decision Support Layer, Recommendation Engine, Risk Scoring, Confidence Scoring, Explainability, and overall system architecture of NexClaim.</p>
+                </div>
+
+                <div class="founder-card">
+                    <img src="https://drive.google.com/thumbnail?id=1MA70CaZj8OwEMFvgmoMmC3B5X-Ae4jyc&sz=w200-h200" alt="Chinni P Lakshmi" class="founder-img">
+                    <h3>Chinni P Lakshmi Venkata Sai Manikanta</h3>
+                    <h4 data-i18n="founder2_role">Backend Engineer & Validation Systems Developer</h4>
+                    <p data-i18n="founder2_desc">Focused on Policy Validation, Business Rule Engine Development, API Design, Data Validation, and backend architecture for reliable insurance claim assessment workflows.</p>
+                </div>
+
+                <div class="founder-card">
+                    <img src="https://drive.google.com/thumbnail?id=1Lgw3YEzivCp13YXzNx9UuLENv55Eq-_S&sz=w200-h200" alt="Soma Sekhar Chakka" class="founder-img">
+                    <h3>Soma Sekhar Chakka</h3>
+                    <h4 data-i18n="founder3_role">OCR & NLP Engineer</h4>
+                    <p data-i18n="founder3_desc">Specialized in OCR Pipeline Development, Document Processing, Information Extraction, NLP Integration, and structured insurance document analysis.</p>
+                </div>
+
+            </div>
+        </div>
+    </section>
+    <script src="/static/i18n.js"></script>
+    <script>
+        window.addEventListener('DOMContentLoaded', () => {
+            const lang = localStorage.getItem('nexclaim_lang') || 'en';
+            if (lang === 'hi') document.getElementById('currentLangBtn').innerHTML='🇮🇳 HI ▼';
+            else if (lang === 'te') document.getElementById('currentLangBtn').innerHTML='🇮🇳 TE ▼';
+            else document.getElementById('currentLangBtn').innerHTML='🇬🇧 EN ▼';
+        });
+    </script>
+</body>
+</html>

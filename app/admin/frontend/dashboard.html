@@ -1,0 +1,1628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Console - NexClaim</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/i18n.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="/static/i18n.js"></script>
+    <style>
+        :root {
+            --primary: #7C9A92;
+            --primary-dark: #4F6F64;
+            --primary-light: #DCE8E3;
+            --bg: #F8FAF9;
+            --surface: #FFFFFF;
+            --text: #2C3E36;
+            --text-light: #5B756C;
+            --accent: #D6A85F;
+            --border: #E0E0E0;
+            --shadow: 0 8px 32px rgba(124, 154, 146, 0.15);
+            
+            --status-active: #4CAF50;
+            --status-inactive: #F44336;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        h1, h2, h3, h4 { font-family: 'Poppins', sans-serif; }
+
+        /* Sidebar */
+        .sidebar {
+            width: 260px;
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 20px 0;
+            z-index: 10;
+        }
+
+        .logo {
+            padding: 0 20px 20px;
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--primary-dark);
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .logo-sub { font-size: 12px; color: var(--accent); font-weight: 600; font-family: 'Inter', sans-serif; text-transform: uppercase; letter-spacing: 1px;}
+
+        .nav-item {
+            padding: 12px 20px;
+            margin: 4px 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--text-light);
+            font-weight: 500;
+            transition: all 0.2s;
+            font-size: 14px;
+        }
+
+        .nav-item:hover, .nav-item.active {
+            background: var(--primary-light);
+            color: var(--primary-dark);
+        }
+
+        .nav-item svg { width: 18px; height: 18px; }
+
+        .user-profile {
+            margin-top: auto;
+            padding: 20px;
+            border-top: 1px solid var(--border);
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .header {
+            height: 70px;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 30px;
+        }
+
+        .content-area {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+        }
+
+        .view-section { display: none; animation: fadeIn 0.3s ease; }
+        .view-section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Dashboard Grid */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .kpi-card {
+            background: var(--surface);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .kpi-card::after {
+            content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--primary);
+        }
+
+        .kpi-title { color: var(--text-light); font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; margin-bottom: 10px; }
+        .kpi-value { font-size: 28px; font-weight: 700; color: var(--text); }
+
+        /* Tables & Cards */
+        .card-container {
+            background: var(--surface);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+
+        .card-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--bg);
+        }
+
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 15px 20px; text-align: left; border-bottom: 1px solid var(--border); font-size: 14px; }
+        th { background: var(--surface); font-weight: 600; color: var(--text-light); font-size: 12px; text-transform: uppercase; }
+        tbody tr:hover { background: var(--bg); }
+
+        /* Forms */
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 20px; }
+        .form-group { margin-bottom: 15px; }
+        .form-group.full-width { grid-column: 1 / -1; }
+        .form-label { display: block; margin-bottom: 8px; font-weight: 500; font-size: 14px; }
+        .form-control { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; font-family: inherit; font-size: 14px; }
+        .form-control:focus { outline: none; border-color: var(--primary); }
+
+        .btn { padding: 8px 16px; border-radius: 6px; border: none; font-family: inherit; font-weight: 500; font-size: 14px; cursor: pointer; transition: 0.2s; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+        .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+        .btn-danger { background: #F44336; color: white; }
+
+        .badge { padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+        .badge-active { background: #E8F5E9; color: #2E7D32; }
+        .badge-inactive { background: #FFEBEE; color: #C62828; }
+
+        /* Upload Area */
+        .upload-area {
+            border: 2px dashed var(--border); border-radius: 8px; padding: 30px; text-align: center;
+            background: var(--bg); cursor: pointer; transition: 0.2s; position: relative;
+        }
+        .upload-area:hover { border-color: var(--primary); background: var(--primary-light); }
+        .upload-area input[type="file"] { position: absolute; width: 100%; height: 100%; top: 0; left: 0; opacity: 0; cursor: pointer; }
+
+        /* Modals */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5);
+            display: none; align-items: center; justify-content: center; z-index: 1000;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal-content {
+            background: var(--surface); width: 100%; max-width: 600px; border-radius: 12px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2); max-height: 90vh; overflow-y: auto;
+        }
+        .modal-header { padding: 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+        .modal-body { padding: 20px; }
+        .modal-footer { padding: 20px; border-top: 1px solid var(--border); text-align: right; }
+
+        /* Slide-in Drawer */
+        .drawer-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5);
+            display: none; z-index: 1000; transition: opacity 0.3s; opacity: 0;
+        }
+        .drawer-overlay.active { display: block; opacity: 1; }
+        .drawer {
+            position: fixed; top: 0; right: -40%; width: 40%; height: 100%; background: var(--surface);
+            box-shadow: -5px 0 25px rgba(0,0,0,0.1); z-index: 1001; transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex; flex-direction: column;
+        }
+        .drawer.active { right: 0; }
+        @media(max-width: 900px) { .drawer { width: 80%; right: -80%; } }
+        
+        .drawer-header { padding: 20px 25px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: #fafafa; }
+        .drawer-body { padding: 25px; overflow-y: auto; flex: 1; }
+        .drawer-footer { padding: 20px 25px; border-top: 1px solid var(--border); background: #fafafa; display: flex; justify-content: space-between; gap: 10px; }
+
+        /* Ticket Cards */
+        .ticket-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+        @media(max-width: 1200px) { .ticket-grid { grid-template-columns: 1fr; } }
+        .ticket-card {
+            background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.03); transition: all 0.2s; cursor: pointer; display: flex; flex-direction: column;
+        }
+        .ticket-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,0.08); border-color: var(--primary); }
+        .ticket-preview { font-size: 13px; color: var(--text-light); margin-top: 10px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+        /* Activity Feed */
+        .activity-feed { border-left: 2px solid var(--border); margin-left: 15px; padding-left: 20px; }
+        .activity-item { position: relative; margin-bottom: 25px; }
+        .activity-item::before { content: ''; position: absolute; left: -26px; top: 0; width: 10px; height: 10px; border-radius: 50%; background: var(--primary); border: 2px solid white; }
+        .activity-time { font-size: 11px; color: var(--text-light); margin-bottom: 4px; font-weight: 600; text-transform: uppercase; }
+        .activity-desc { font-size: 13px; color: var(--text); }
+        
+        .kpi-row-secondary { display: grid; grid-template-columns: repeat(5, 1fr); gap: 15px; margin-bottom: 25px; }
+        .kpi-mini { background: rgba(255,255,255,0.6); backdrop-filter: blur(10px); border: 1px solid var(--border); padding: 15px; border-radius: 10px; text-align: center; }
+        .kpi-mini-title { font-size: 11px; color: var(--text-light); text-transform: uppercase; font-weight: 600; margin-bottom: 5px; }
+        .kpi-mini-val { font-size: 18px; font-weight: 700; color: var(--text); }
+    </style>
+
+    <style>
+        .password-rules { font-size: 12px; margin-top: 5px; color: var(--text-light, #666); display: none; }
+        .password-rules.active { display: block; }
+        .rule-item { display: flex; align-items: center; gap: 5px; margin-bottom: 3px; }
+        .rule-icon { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+        .rule-item.valid { color: #4CAF50; }
+        .pwd-wrapper { position: relative; display: flex; align-items: center; width: 100%; }
+        .pwd-toggle { position: absolute; right: 10px; cursor: pointer; color: #888; background: none; border: none; padding: 0; display: flex; align-items: center; justify-content: center; }
+        .pwd-toggle:hover { color: var(--primary, #4A7C59); }
+    </style>
+
+</head>
+<body>
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="logo">
+            <div style="display:flex; align-items:center; gap:8px;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:24px;height:24px;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                NexClaim
+            </div>
+            <div class="logo-sub">Admin Console</div>
+        </div>
+        
+        <div class="nav-item active" onclick="switchTab('dashboard')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+            Dashboard
+        </div>
+        <div class="nav-item" onclick="switchTab('policies')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+            Policy Repository
+        </div>
+        <div class="nav-item" onclick="switchTab('reviewers')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+            Reviewer Management
+        </div>
+        <div class="nav-item" onclick="switchTab('users')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+            User Management
+        </div>
+        <div class="nav-item" onclick="switchTab('escalated')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+            Escalated Claims
+        </div>
+        <div class="nav-item" onclick="switchTab('allclaims')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
+            All Claims
+        </div>
+        <div class="nav-item" onclick="switchTab('contact')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+            <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                Support Center
+                <span id="contactNavBadge" class="badge" style="background:#ef4444; color:white; display:none; padding: 2px 6px; font-size:10px; border-radius: 10px;">0</span>
+            </div>
+        </div>
+
+        <div class="user-profile">
+            <div style="font-weight: 500; font-size: 14px;" id="userName">System Admin</div>
+            <button class="btn btn-outline" style="width: 100%; margin-top: 15px;" onclick="logout()">Logout</button>
+        </div>
+    </div>
+
+    <!-- Main -->
+    <div class="main-content">
+        <div class="header" style="display:flex; justify-content:space-between; align-items:center;">
+            <h2 id="pageTitle">Dashboard</h2>
+            <div class="header-actions" style="display:flex; gap:15px; align-items:center;">
+                <!-- Notification Bell -->
+                <div style="position: relative; cursor: pointer;">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px; color: var(--text-light);"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                    <span style="position:absolute; top:-2px; right:-2px; background:#ef4444; width:8px; height:8px; border-radius:50%; border:2px solid var(--surface);"></span>
+                </div>
+                <button class="theme-btn" id="themeToggleBtn" onclick="toggleTheme()" title="Toggle Dark Mode">🌙</button>
+            </div>
+        </div>
+
+        <div class="content-area">
+            
+            <!-- Dashboard View -->
+            <div id="dashboardView" class="view-section active">
+                <div class="kpi-grid">
+                    <div class="kpi-card"><div class="kpi-title">Total Claims</div><div class="kpi-value" id="kpiTotal">0</div></div>
+                    <div class="kpi-card"><div class="kpi-title">Approved Claims</div><div class="kpi-value" id="kpiApproved" style="color:var(--status-active)">0</div></div>
+                    <div class="kpi-card"><div class="kpi-title">Rejected Claims</div><div class="kpi-value" id="kpiRejected" style="color:#F44336">0</div></div>
+                    <div class="kpi-card"><div class="kpi-title">Escalated Claims</div><div class="kpi-value" id="kpiEscalated" style="color:#FF9800">0</div></div>
+                    <div class="kpi-card"><div class="kpi-title">Active Policies</div><div class="kpi-value" id="kpiPolicies">0</div></div>
+                    <div class="kpi-card"><div class="kpi-title">Total Users</div><div class="kpi-value" id="kpiUsers">0</div></div>
+                    <div class="kpi-card"><div class="kpi-title">Total Reviewers</div><div class="kpi-value" id="kpiReviewers">0</div></div>
+                </div>
+
+                <div class="card-container" style="max-width: 600px; margin: 20px auto;">
+                    <div class="card-header"><h3>Claims Status Overview</h3></div>
+                    <div style="padding: 20px;">
+                        <canvas id="claimsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Policies View -->
+            <div id="policiesView" class="view-section">
+                <div class="card-container">
+                    <div class="card-header"><h3>Upload New Policy Document</h3></div>
+                    <div class="form-grid">
+                        <div class="form-group full-width">
+                            <div class="upload-area" id="policyUploadArea">
+                                <svg style="width:32px;height:32px;color:var(--primary);margin-bottom:10px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                                <h4>Drop Policy PDF/Image here or click to browse</h4>
+                                <p style="font-size:12px;color:#666;margin-top:5px;" id="policyFileName">Automated OCR will extract policy details</p>
+                                <input type="file" id="policyFile" accept=".pdf,.jpg,.png" onchange="handlePolicyFile(this)">
+                            </div>
+                        </div>
+                        <div class="form-group full-width" style="text-align: right;">
+                            <button class="btn btn-primary" onclick="uploadPolicy()">Extract & Save Policy</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-container">
+                    <div class="card-header"><h3>Policy Repository</h3></div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Policy No</th>
+                                <th>Name</th>
+                                <th>Coverage Limit</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="policiesBody"><tr><td colspan="5">Loading...</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Reviewers View -->
+            <div id="reviewersView" class="view-section">
+                <div class="card-container">
+                    <div class="card-header"><h3>Add New Reviewer</h3></div>
+                    <div class="form-grid">
+                        <div class="form-group"><label class="form-label">Full Name</label><input type="text" id="revName" class="form-control"></div>
+                        <div class="form-group"><label class="form-label">Email</label><input type="email" id="revEmail" class="form-control"></div>
+                        <div class="form-group"><label class="form-label">Employee ID</label><input type="text" id="revEmpId" class="form-control"></div>
+                        <div class="form-group"><label class="form-label">Department</label><input type="text" id="revDept" class="form-control"></div>
+        <div class="form-group full-width"><label class="form-label">Temporary Password</label><input type="password" id="revPass" class="form-control" placeholder="Min 8 chars, uppercase, lowercase, digit, special char (@$!%*?&_-#)"></div>
+                        <div class="form-group full-width" style="text-align:right;"><button class="btn btn-primary" onclick="createReviewer()">Create Reviewer Account</button></div>
+                    </div>
+                </div>
+
+                <div class="card-container">
+                    <div class="card-header" style="display: flex; gap: 10px; align-items: center; justify-content: space-between;">
+                        <h3>Reviewer Directory</h3>
+                        <div style="display: flex; gap: 10px;">
+                            <select id="reviewerStatusFilter" class="form-control" style="width: 150px; padding: 8px;" onchange="filterReviewers()">
+                                <option value="ALL">All Status</option>
+                                <option value="ACTIVE">Active</option>
+                                <option value="DISABLED">Disabled</option>
+                            </select>
+                            <input type="text" id="reviewerSearch" placeholder="Search reviewers..." class="form-control" style="width: 250px; padding: 8px;" onkeyup="filterReviewers()">
+                        </div>
+                    </div>
+                    <table>
+                        <thead><tr><th>Name</th><th>Email</th><th>Emp ID</th><th>Status</th><th>Actions</th></tr></thead>
+                        <tbody id="reviewersBody"><tr><td colspan="5">Loading...</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Users View -->
+            <div id="usersView" class="view-section">
+                <div class="card-container">
+                    <div class="card-header"><h3>Add New Policyholder</h3></div>
+                    <div class="form-grid">
+                        <div class="form-group"><label class="form-label">Full Name</label><input type="text" id="phName" class="form-control"></div>
+                        <div class="form-group"><label class="form-label">Email</label><input type="email" id="phEmail" class="form-control"></div>
+                        <div class="form-group"><label class="form-label">Phone</label><input type="text" id="phPhone" class="form-control"></div>
+                        <div class="form-group"><label class="form-label">Temporary Password (Optional)</label><input type="password" id="phPass" class="form-control" placeholder="Auto-generated if left blank"></div>
+                        <div class="form-group full-width"><label class="form-label">Link Policy Number (Optional)</label><input type="text" id="phPolicy" class="form-control" placeholder="Enter Policy Number to link"></div>
+                        <div class="form-group full-width" style="text-align:right;"><button class="btn btn-primary" onclick="createPolicyholder()">Create Policyholder Account</button></div>
+                    </div>
+                </div>
+
+                <div class="card-container">
+                    <div class="card-header" style="display: flex; gap: 10px; align-items: center; justify-content: space-between;">
+                        <h3>User Management</h3>
+                        <div style="display: flex; gap: 10px;">
+                            <select id="userRoleFilter" class="form-control" style="width: 150px; padding: 8px;" onchange="filterUsers()">
+                                <option value="ALL">All Roles</option>
+                                <option value="policyholder">Policyholder</option>
+                                <option value="reviewer">Reviewer</option>
+                                <option value="admin">Admin</option>
+                            </select>
+                            <input type="text" id="userSearch" placeholder="Search users..." class="form-control" style="width: 250px; padding: 8px;" onkeyup="filterUsers()">
+                        </div>
+                    </div>
+                    <table>
+                        <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Role</th><th>Verified</th><th>Status</th><th>Actions</th></tr></thead>
+                        <tbody id="usersBody"><tr><td colspan="7">Loading...</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Escalated View -->
+            <div id="escalatedView" class="view-section">
+                <div class="card-container">
+                    <div class="card-header" style="display: flex; gap: 10px; align-items: center; justify-content: space-between;">
+                        <h3>Escalated Claims (Admin Decision Required)</h3>
+                        <div>
+                            <input type="text" id="escalatedSearch" placeholder="Search claims..." class="form-control" style="width: 250px; padding: 8px;" onkeyup="filterEscalated()">
+                        </div>
+                    </div>
+                    <table>
+                        <thead><tr><th>Claim ID</th><th>Diagnosis</th><th>Amount</th><th>Status</th><th>Actions</th></tr></thead>
+                        <tbody id="escalatedBody"><tr><td colspan="5">Loading...</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- All Claims View -->
+            <div id="allclaimsView" class="view-section">
+                <div class="card-container">
+                    <div class="card-header" style="display: flex; gap: 10px; align-items: center; justify-content: space-between;">
+                        <h3>All System Claims</h3>
+                        <div style="display: flex; gap: 10px;">
+                            <select id="allClaimsStatusFilter" class="form-control" style="width: 150px; padding: 8px;" onchange="filterAllClaims()">
+                                <option value="ALL">All Statuses</option>
+                                <option value="UNDER_REVIEW">Under Review</option>
+                                <option value="ESCALATED">Escalated</option>
+                                <option value="APPROVED">Approved</option>
+                                <option value="REJECTED">Rejected</option>
+                            </select>
+                            <input type="text" id="allClaimsSearch" placeholder="Search claims..." class="form-control" style="width: 250px; padding: 8px;" onkeyup="filterAllClaims()">
+                        </div>
+                    </div>
+                    <table>
+                        <thead><tr><th>Claim ID</th><th>Policyholder</th><th>Diagnosis</th><th>Reviewer</th><th>Decision</th><th>Status</th><th>Actions</th></tr></thead>
+                        <tbody id="allclaimsBody"><tr><td colspan="7">Loading...</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Customer Support Center View -->
+            <div id="contactView" class="view-section">
+                <!-- Summary Cards -->
+                <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 25px;">
+                    <div class="support-kpi" style="background: var(--surface); border: 1px solid var(--border); border-radius: 12px; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; padding: 25px; box-shadow: 0 4px 12px rgba(0,0,0,0.03);">
+                        <div style="position: relative; z-index: 1;">
+                            <div style="color: var(--text-light); font-size: 12px; text-transform: uppercase; font-weight: 600; margin-bottom: 8px; display: flex; align-items: center; gap: 8px;">
+                                <span style="font-size: 20px;">📩</span> Total Messages
+                            </div>
+                            <div class="kpi-value" id="contactTotal" style="margin-top: 10px;">0</div>
+                            <div style="font-size: 12px; color: #4CAF50; margin-top: 5px; font-weight: 500;">+ <span id="contactTotalTrend">0</span> today</div>
+                        </div>
+                        <div style="position: absolute; right: -20px; bottom: -20px; font-size: 100px; opacity: 0.05;">📩</div>
+                    </div>
+                    <div class="support-kpi" style="background: var(--surface); border: 1px solid var(--border); border-radius: 12px; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; padding: 25px; box-shadow: 0 4px 12px rgba(0,0,0,0.03);">
+                        <div style="position: relative; z-index: 1;">
+                            <div style="color: var(--text-light); font-size: 12px; text-transform: uppercase; font-weight: 600; margin-bottom: 8px; display: flex; align-items: center; gap: 8px;">
+                                <span style="font-size: 20px;">🔴</span> Unread
+                            </div>
+                            <div class="kpi-value" id="contactUnread" style="margin-top: 10px; color: #ef4444;">0</div>
+                            <div style="font-size: 12px; color: var(--text-light); margin-top: 5px; font-weight: 500;">Requires attention</div>
+                        </div>
+                        <div style="position: absolute; right: -20px; bottom: -20px; font-size: 100px; opacity: 0.05;">🔴</div>
+                    </div>
+                    <div class="support-kpi" style="background: var(--surface); border: 1px solid var(--border); border-radius: 12px; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; padding: 25px; box-shadow: 0 4px 12px rgba(0,0,0,0.03);">
+                        <div style="position: relative; z-index: 1;">
+                            <div style="color: var(--text-light); font-size: 12px; text-transform: uppercase; font-weight: 600; margin-bottom: 8px; display: flex; align-items: center; gap: 8px;">
+                                <span style="font-size: 20px;">✅</span> Resolved
+                            </div>
+                            <div class="kpi-value" id="contactResolved" style="margin-top: 10px;">0</div>
+                            <div style="font-size: 12px; color: var(--text-light); margin-top: 5px; font-weight: 500;">Successfully closed</div>
+                        </div>
+                        <div style="position: absolute; right: -20px; bottom: -20px; font-size: 100px; opacity: 0.05;">✅</div>
+                    </div>
+                    <div class="support-kpi" style="background: var(--surface); border: 1px solid var(--border); border-radius: 12px; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; padding: 25px; box-shadow: 0 4px 12px rgba(0,0,0,0.03);">
+                        <div style="position: relative; z-index: 1;">
+                            <div style="color: var(--text-light); font-size: 12px; text-transform: uppercase; font-weight: 600; margin-bottom: 8px; display: flex; align-items: center; gap: 8px;">
+                                <span style="font-size: 20px;">📅</span> Today
+                            </div>
+                            <div class="kpi-value" id="contactToday" style="margin-top: 10px;">0</div>
+                            <div style="font-size: 12px; color: var(--text-light); margin-top: 5px; font-weight: 500;">New enquiries today</div>
+                        </div>
+                        <div style="position: absolute; right: -20px; bottom: -20px; font-size: 100px; opacity: 0.05;">📅</div>
+                    </div>
+                </div>
+
+                <!-- Secondary Support Metrics Row -->
+                <div class="kpi-row-secondary">
+                    <div class="kpi-mini">
+                        <div class="kpi-mini-title">Claim Support</div>
+                        <div class="kpi-mini-val" id="catClaim">0</div>
+                    </div>
+                    <div class="kpi-mini">
+                        <div class="kpi-mini-title">Technical Support</div>
+                        <div class="kpi-mini-val" id="catTech">0</div>
+                    </div>
+                    <div class="kpi-mini">
+                        <div class="kpi-mini-title">Policy Queries</div>
+                        <div class="kpi-mini-val" id="catPolicy">0</div>
+                    </div>
+                    <div class="kpi-mini">
+                        <div class="kpi-mini-title">Partnership</div>
+                        <div class="kpi-mini-val" id="catPartner">0</div>
+                    </div>
+                    <div class="kpi-mini">
+                        <div class="kpi-mini-title">Feedback</div>
+                        <div class="kpi-mini-val" id="catFeedback">0</div>
+                    </div>
+                </div>
+
+                <!-- Main Layout 70/30 Split -->
+                <div style="display: flex; gap: 30px;">
+                    <!-- Left Column: Tickets (70%) -->
+                    <div style="flex: 7;">
+                        <!-- Toolbar -->
+                        <div style="display: flex; gap: 15px; margin-bottom: 25px; flex-wrap: wrap; align-items: center;">
+                            <div style="position: relative; flex: 1; min-width: 250px;">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="position: absolute; left: 12px; top: 10px; width: 18px; height: 18px; color: var(--text-light);"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                                <input type="text" id="contactSearch" placeholder="Search customer name, email, subject, message..." class="form-control" style="width: 100%; padding: 10px 10px 10px 40px; border-radius: 8px;" onkeyup="filterContactMessages()">
+                            </div>
+                            
+                            <select id="contactStatusFilter" class="form-control" style="width: 140px; padding: 10px; border-radius: 8px;" onchange="filterContactMessages()">
+                                <option value="ALL">All Statuses</option>
+                                <option value="NEW">New</option>
+                                <option value="READ">Read</option>
+                                <option value="PENDING">Pending</option>
+                                <option value="RESOLVED">Resolved</option>
+                            </select>
+
+                            <select id="contactPriorityFilter" class="form-control" style="width: 140px; padding: 10px; border-radius: 8px;" onchange="filterContactMessages()">
+                                <option value="ALL">All Priorities</option>
+                                <option value="HIGH">High</option>
+                                <option value="MEDIUM">Medium</option>
+                                <option value="LOW">Low</option>
+                            </select>
+
+                            <select id="contactCategoryFilter" class="form-control" style="width: 160px; padding: 10px; border-radius: 8px;" onchange="filterContactMessages()">
+                                <option value="ALL">All Categories</option>
+                                <option value="CLAIM SUPPORT">Claim Support</option>
+                                <option value="POLICY QUERY">Policy Query</option>
+                                <option value="TECHNICAL SUPPORT">Technical Support</option>
+                                <option value="PARTNERSHIP">Partnership</option>
+                                <option value="FEEDBACK">Feedback</option>
+                            </select>
+
+                            <button class="btn btn-outline" style="padding: 10px 15px;" onclick="exportContactMessages()" title="Export Tickets">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                            </button>
+                        </div>
+
+                        <!-- Ticket Grid -->
+                        <div class="ticket-grid" id="contactTicketGrid">
+                            <div style="grid-column: 1 / -1; text-align:center; padding:40px; color:var(--text-light);">Loading tickets...</div>
+                        </div>
+                    </div>
+
+                    <!-- Right Column: Activity Feed (30%) -->
+                    <div style="flex: 3; background: var(--surface); border-radius: 12px; padding: 25px; border: 1px solid var(--border); box-shadow: 0 4px 12px rgba(0,0,0,0.02); height: fit-content;">
+                        <h3 style="margin-top: 0; margin-bottom: 25px; font-size: 16px; display: flex; align-items: center; gap: 8px;">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+                            Support Activity Feed
+                        </h3>
+                        <div class="activity-feed" id="activityFeedContainer">
+                            <!-- Populated dynamically -->
+                            <div class="activity-item">
+                                <div class="activity-time">Just now</div>
+                                <div class="activity-desc">Dashboard loaded and actively monitoring support channels.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <!-- Admin Override Modal -->
+    <div class="modal-overlay" id="decisionModal">
+        <div class="modal-content" style="max-width: 600px;">
+            <div class="modal-header">
+                <h2>Admin Override</h2>
+                <span class="close" onclick="closeModal('decisionModal')">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div id="claimDetails"></div>
+                
+                <h3 style="margin-top:20px;margin-bottom:10px;">Admin Decision</h3>
+                <div class="form-group">
+                    <label class="form-label">Final Decision</label>
+                    <select id="adminFinalDecision" class="form-control">
+                        <option value="FINAL_APPROVED">Approve Claim</option>
+                        <option value="FINAL_REJECTED">Reject Claim</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Reason / Comments</label>
+                    <textarea id="adminDecisionReason" class="form-control" rows="3" placeholder="Enter reason for final decision..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" onclick="submitAdminDecision()">Submit Override</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Policyholder Modal -->
+    <div class="modal-overlay" id="editPolicyholderModal">
+        <div class="modal-content" style="max-width: 500px;">
+            <div class="modal-header">
+                <h2>Edit Policyholder</h2>
+                <span class="close" onclick="closeModal('editPolicyholderModal')">&times;</span>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="editPhId">
+                <div class="form-group">
+                    <label class="form-label">Full Name</label>
+                    <input type="text" id="editPhName" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Phone</label>
+                    <input type="text" id="editPhPhone" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Linked Policy Number</label>
+                    <input type="text" id="editPhPolicy" class="form-control" placeholder="Optional">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" onclick="savePolicyholderEdit()">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+
+
+            <!-- Slide-in Drawer -->
+            <div class="drawer-overlay" id="contactDrawerOverlay" onclick="closeContactDrawer()"></div>
+            <div class="drawer" id="contactDrawer">
+                <div class="drawer-header">
+                    <div>
+                        <h2 style="margin: 0; font-size: 20px;">Ticket Details</h2>
+                        <div id="drawerTicketId" style="font-size: 12px; color: var(--text-light); margin-top: 4px;"></div>
+                    </div>
+                    <button class="btn btn-outline" style="border: none; padding: 5px;" onclick="closeContactDrawer()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:24px;height:24px;"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+                </div>
+                <div class="drawer-body">
+                    <div style="display: flex; gap: 10px; margin-bottom: 25px;" id="drawerBadges">
+                        <!-- Badges injected here -->
+                    </div>
+
+                    <div style="margin-bottom: 25px;">
+                        <div style="color: var(--text-light); font-size: 12px; text-transform: uppercase; margin-bottom: 8px; font-weight: 600;">Sender</div>
+                        <div style="display: flex; align-items: center; gap: 15px; background: rgba(0,0,0,0.02); padding: 15px; border-radius: 8px; border: 1px solid var(--border);">
+                            <div style="width: 40px; height: 40px; border-radius: 50%; background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 600;" id="drawerAvatar"></div>
+                            <div>
+                                <div style="font-weight: 600; font-size: 15px;" id="drawerName"></div>
+                                <a id="drawerEmail" href="#" style="color: var(--primary); text-decoration: none; font-size: 13px;"></a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="margin-bottom: 25px;">
+                        <div style="color: var(--text-light); font-size: 12px; text-transform: uppercase; margin-bottom: 8px; font-weight: 600;">Subject</div>
+                        <div id="drawerSubject" style="font-weight: 600; font-size: 18px; color: var(--text);"></div>
+                    </div>
+
+                    <div style="margin-bottom: 30px;">
+                        <div style="color: var(--text-light); font-size: 12px; text-transform: uppercase; margin-bottom: 8px; font-weight: 600;">Message Content</div>
+                        <div id="drawerMessage" style="background: white; border: 1px solid var(--border); padding: 20px; border-radius: 8px; white-space: pre-wrap; word-break: break-word; color: var(--text); line-height: 1.6; font-size: 14px; box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);"></div>
+                    </div>
+
+                    <div style="margin-bottom: 25px;">
+                        <div style="color: var(--text-light); font-size: 12px; text-transform: uppercase; margin-bottom: 8px; font-weight: 600;">Ticket Properties</div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                            <div>
+                                <label class="form-label" style="font-size: 12px;">Status</label>
+                                <select id="drawerStatus" class="form-control" style="padding: 8px;">
+                                    <option value="NEW">New</option>
+                                    <option value="READ">Read</option>
+                                    <option value="PENDING">Pending</option>
+                                    <option value="RESOLVED">Resolved</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label" style="font-size: 12px;">Priority</label>
+                                <select id="drawerPriority" class="form-control" style="padding: 8px;">
+                                    <option value="High">High</option>
+                                    <option value="Medium">Medium</option>
+                                    <option value="Low">Low</option>
+                                </select>
+                            </div>
+                            <div style="grid-column: 1 / -1;">
+                                <label class="form-label" style="font-size: 12px;">Category</label>
+                                <select id="drawerCategory" class="form-control" style="padding: 8px;">
+                                    <option value="Claim Support">Claim Support</option>
+                                    <option value="Policy Query">Policy Query</option>
+                                    <option value="Technical Support">Technical Support</option>
+                                    <option value="Partnership">Partnership</option>
+                                    <option value="Feedback">Feedback</option>
+                                    <option value="General Enquiry">General Enquiry</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" style="color: var(--text-light); font-size: 12px; text-transform: uppercase; font-weight: 600;">Internal Admin Notes</label>
+                        <textarea id="drawerNotes" class="form-control" rows="4" placeholder="Enter private internal notes. This is not visible to the customer."></textarea>
+                    </div>
+                </div>
+                <div class="drawer-footer">
+                    <button class="btn btn-outline" onclick="deleteContactMessage()" style="color: #ef4444; border-color: #ef4444; padding: 10px 15px;">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;margin-right:5px;"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg> Delete
+                    </button>
+                    <div style="display: flex; gap: 10px;">
+                        <a id="drawerReplyBtn" href="#" class="btn btn-outline" style="padding: 10px 15px; text-decoration: none; display: flex; align-items: center;">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;margin-right:5px;"><polyline points="9 17 4 12 9 7"></polyline><path d="M20 18v-2a4 4 0 0 0-4-4H4"></path></svg> Reply
+                        </a>
+                        <button class="btn btn-primary" onclick="saveContactMessage()" style="padding: 10px 20px;">Save Ticket</button>
+                    </div>
+                </div>
+            </div>
+
+    <script>
+        let token = localStorage.getItem('token');
+        let currentEscalatedId = null;
+        let claimsChartInstance = null;
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!token) { window.location.href = '/'; return; }
+            await loadProfile();
+            await loadDashboard();
+        });
+
+        async function apiCall(endpoint, options = {}) {
+            if (!options.headers) options.headers = {};
+            if (!(options.body instanceof FormData)) options.headers['Content-Type'] = 'application/json';
+            options.headers['Authorization'] = `Bearer ${token}`;
+
+            const res = await fetch(endpoint, options);
+            if ((res.status === 401 || res.status === 403) && (!options.method || options.method === 'GET')) {
+                localStorage.removeItem('token');
+                window.location.href = '/';
+                return;
+            }
+            if (!res.ok) {
+                const err = await res.json().catch(()=>({detail: 'API Error'}));
+                // Handle FastAPI validation errors (422)
+                if (res.status === 422 && err.detail && Array.isArray(err.detail)) {
+                    const msgs = err.detail.map(e => e.msg).join(', ');
+                    throw new Error(msgs);
+                }
+                throw new Error(err.detail || `Error ${res.status}`);
+            }
+            return res.json();
+        }
+
+        async function viewDocument(url) {
+            try {
+                const res = await fetch(url, { headers: { 'Authorization': `Bearer ${token}` } });
+                if (!res.ok) throw new Error('Could not load document');
+                const blob = await res.blob();
+                const blobUrl = URL.createObjectURL(blob);
+                window.open(blobUrl, '_blank');
+            } catch(err) {
+                alert('Failed to open document: ' + err.message);
+            }
+        }
+
+        async function loadProfile() {
+            try {
+                const me = await apiCall('/api/auth/me');
+                document.getElementById('userName').textContent = me.full_name;
+            } catch (err) { console.error(err); }
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+            
+            const map = {'dashboard':0, 'policies':1, 'reviewers':2, 'users':3, 'escalated':4, 'allclaims':5, 'contact':6};
+            document.querySelectorAll('.nav-item')[map[tab]].classList.add('active');
+            
+            const titles = {'dashboard':'Dashboard', 'policies':'Policy Repository', 'reviewers':'Reviewer Management', 'users':'User Management', 'escalated':'Escalated Claims', 'allclaims':'All Claims', 'contact':'Contact Messages'};
+            document.getElementById('pageTitle').textContent = titles[tab];
+            
+            document.getElementById(`${tab}View`).classList.add('active');
+
+            if(tab === 'dashboard') loadDashboard();
+            else if(tab === 'policies') loadPolicies();
+            else if(tab === 'reviewers') loadReviewers();
+            else if(tab === 'users') loadUsers();
+            else if(tab === 'escalated') loadEscalated();
+            else if(tab === 'allclaims') loadAllClaims();
+            else if(tab === 'contact') loadContactMessages();
+        }
+
+        function formatCurrency(amt) { return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(amt || 0); }
+
+        async function loadDashboard() {
+            try {
+                const data = await apiCall('/api/admin/dashboard');
+                document.getElementById('kpiTotal').textContent = data.total_claims;
+                document.getElementById('kpiApproved').textContent = data.approved_claims;
+                document.getElementById('kpiRejected').textContent = data.rejected_claims;
+                document.getElementById('kpiEscalated').textContent = data.escalated_claims;
+                document.getElementById('kpiPolicies').textContent = data.total_policies;
+                document.getElementById('kpiUsers').textContent = data.total_users;
+                document.getElementById('kpiReviewers').textContent = data.total_reviewers;
+
+                // Load Contact Messages Unread Badge
+                try {
+                    const contactStats = await apiCall('/api/admin/contact-messages/stats');
+                    const badge = document.getElementById('contactNavBadge');
+                    if (contactStats.unread > 0) {
+                        badge.textContent = contactStats.unread;
+                        badge.style.display = 'inline-block';
+                    } else {
+                        badge.style.display = 'none';
+                    }
+                } catch(e) { console.error('Failed to load contact stats', e); }
+
+                // Render Chart
+                const ctx = document.getElementById('claimsChart').getContext('2d');
+                if (claimsChartInstance) {
+                    claimsChartInstance.destroy();
+                }
+                claimsChartInstance = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Approved', 'Rejected', 'Escalated', 'Pending'],
+                        datasets: [{
+                            data: [data.approved_claims, data.rejected_claims, data.escalated_claims, data.pending_claims],
+                            backgroundColor: ['#4CAF50', '#F44336', '#FF9800', '#9E9E9E']
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false
+                    }
+                });
+            } catch(err) { console.error("Dashboard error:", err); }
+        }
+
+        /* --- Policies --- */
+        async function loadPolicies() {
+            try {
+                const data = await apiCall('/api/admin/policies');
+                const tbody = document.getElementById('policiesBody');
+                if(!data.items.length) { tbody.innerHTML='<tr><td colspan="5">No policies found.</td></tr>'; return; }
+                
+                tbody.innerHTML = data.items.map(p => `
+                    <tr>
+                        <td><strong>${p.policy_number}</strong></td>
+                        <td>${p.policy_name}</td>
+                        <td>${formatCurrency(p.coverage_limit)}</td>
+                        <td><span class="badge ${p.is_active?'badge-active':'badge-inactive'}">${p.is_active?'ACTIVE':'INACTIVE'}</span></td>
+                        <td>
+                            <button onclick="viewDocument('/api/admin/policies/${p.id}/document')" title="View PDF" style="background:none;border:none;cursor:pointer;font-size:18px;margin-right:8px;" title="View PDF">&#128065;</button>
+                            <button class="btn btn-outline" style="padding:4px 8px;font-size:12px;" onclick="togglePolicy('${p.id}', ${!p.is_active})">${p.is_active?'Deactivate':'Activate'}</button>
+                            <button class="btn btn-danger" style="padding:4px 8px;font-size:12px;margin-left:5px;" onclick="deletePolicy('${p.id}')">Delete</button>
+                        </td>
+                    </tr>
+                `).join('');
+            } catch(err) { console.error(err); }
+        }
+
+        function handlePolicyFile(input) {
+            if(input.files[0]) {
+                document.getElementById('policyUploadArea').style.borderColor = 'var(--primary)';
+                document.getElementById('policyFileName').textContent = input.files[0].name;
+            }
+        }
+
+        async function uploadPolicy() {
+            const file = document.getElementById('policyFile').files[0];
+            if(!file) return alert('Select a file first');
+            
+            const fd = new FormData();
+            fd.append('file', file);
+            
+            try {
+                document.getElementById('policyFileName').textContent = 'Extracting data with AI... Please wait.';
+                const res = await apiCall('/api/admin/policies/upload', { method: 'POST', body: fd });
+                alert(`Policy extracted! Number: ${res.policy_number}`);
+                document.getElementById('policyFile').value = '';
+                document.getElementById('policyFileName').textContent = 'Automated OCR will extract policy details';
+                loadPolicies();
+            } catch(err) {
+                alert('Upload failed: ' + err.message);
+                document.getElementById('policyFileName').textContent = 'Extraction failed. Try again.';
+            }
+        }
+
+        async function togglePolicy(id, activate) {
+            try {
+                await apiCall(`/api/admin/policies/${id}/${activate?'activate':'deactivate'}`, {method:'PATCH'});
+                loadPolicies();
+            } catch(err) { alert(err.message); }
+        }
+        
+        async function deletePolicy(id) {
+            if(!confirm('Are you sure you want to delete this policy?')) return;
+            try {
+                await apiCall(`/api/admin/policies/${id}`, {method:'DELETE'});
+                loadPolicies();
+            } catch(err) { alert(err.message); }
+        }
+
+        /* --- Reviewers --- */
+        function filterReviewers() {
+            const status = document.getElementById('reviewerStatusFilter').value;
+            const searchTxt = (document.getElementById('reviewerSearch').value || '').toLowerCase();
+            let filtered = window.reviewersData;
+            if (status !== 'ALL') {
+                const isActive = status === 'ACTIVE';
+                filtered = filtered.filter(r => r.is_active === isActive);
+            }
+            if (searchTxt) {
+                filtered = filtered.filter(r => Object.values(r).join(' ').toLowerCase().includes(searchTxt));
+            }
+            const tbody = document.getElementById('reviewersBody');
+            if(!filtered.length) { tbody.innerHTML='<tr><td colspan="5">No reviewers found.</td></tr>'; return; }
+            tbody.innerHTML = filtered.map(r => `
+                <tr>
+                    <td><strong>${r.full_name}</strong></td>
+                    <td>${r.email}</td>
+                    <td>${r.employee_id}</td>
+                    <td><span class="badge ${r.is_active?'badge-active':'badge-inactive'}">${r.is_active?'ACTIVE':'DISABLED'}</span></td>
+                    <td>
+                        <button class="btn btn-outline" style="padding:4px 8px;font-size:12px;" onclick="toggleReviewer('${r.id}', ${!r.is_active})">${r.is_active?'Disable':'Enable'}</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function loadReviewers() {
+            try {
+                const data = await apiCall('/api/admin/reviewers');
+                window.reviewersData = data || [];
+                filterReviewers();
+            } catch(err) { console.error(err); }
+        }
+
+        async function createReviewer() {
+            const payload = {
+                full_name: document.getElementById('revName').value,
+                email: document.getElementById('revEmail').value,
+                employee_id: document.getElementById('revEmpId').value,
+                department: document.getElementById('revDept').value,
+                password: document.getElementById('revPass').value || undefined
+            };
+            try {
+                await apiCall('/api/admin/reviewers', { method: 'POST', body: JSON.stringify(payload) });
+                alert('Reviewer created and welcome email sent!');
+                document.getElementById('revName').value = '';
+                document.getElementById('revEmail').value = '';
+                document.getElementById('revEmpId').value = '';
+                document.getElementById('revDept').value = '';
+                document.getElementById('revPass').value = '';
+                loadReviewers();
+            } catch (err) { alert('Failed: ' + err.message); }
+        }
+
+        async function createPolicyholder() {
+            const payload = {
+                full_name: document.getElementById('phName').value,
+                email: document.getElementById('phEmail').value,
+                phone: document.getElementById('phPhone').value,
+                password: document.getElementById('phPass').value || undefined,
+                policy_number: document.getElementById('phPolicy').value || undefined
+            };
+            try {
+                await apiCall('/api/admin/policyholders', { method: 'POST', body: JSON.stringify(payload) });
+                alert('Policyholder created and welcome email sent!');
+                document.getElementById('phName').value = '';
+                document.getElementById('phEmail').value = '';
+                document.getElementById('phPhone').value = '';
+                document.getElementById('phPass').value = '';
+                document.getElementById('phPolicy').value = '';
+                loadUsers();
+            } catch (err) { alert('Failed: ' + err.message); }
+        }
+
+        function openEditPolicyholderModal(userId) {
+            const user = window.usersData.find(u => u.id === userId);
+            if (!user) return;
+            document.getElementById('editPhId').value = user.id;
+            document.getElementById('editPhName').value = user.full_name;
+            document.getElementById('editPhPhone').value = user.phone || '';
+            document.getElementById('editPhPolicy').value = (user.policies && user.policies.length > 0) ? user.policies[0] : '';
+            document.getElementById('editPolicyholderModal').classList.add('active');
+        }
+
+        async function savePolicyholderEdit() {
+            const userId = document.getElementById('editPhId').value;
+            const payload = {
+                full_name: document.getElementById('editPhName').value,
+                phone: document.getElementById('editPhPhone').value,
+                policy_number: document.getElementById('editPhPolicy').value || undefined
+            };
+            try {
+                await apiCall(`/api/admin/policyholders/${userId}`, { method: 'PUT', body: JSON.stringify(payload) });
+                alert('Policyholder updated successfully!');
+                closeModal('editPolicyholderModal');
+                loadUsers();
+            } catch (err) { alert('Failed: ' + err.message); }
+        }
+
+        async function toggleReviewer(id, enable) {
+            try {
+                await apiCall(`/api/admin/reviewers/${id}/${enable?'enable':'disable'}`, {method:'PATCH'});
+                loadReviewers();
+            } catch(err) { alert(err.message); }
+        }
+
+        /* --- Users --- */
+        window.usersData = [];
+        window.reviewersData = [];
+        window.escalatedData = [];
+        window.allClaimsData = [];
+
+        function filterUsers() {
+            const role = document.getElementById('userRoleFilter').value;
+            const searchTxt = document.getElementById('userSearch').value.toLowerCase();
+            
+            let filtered = window.usersData;
+            if(role !== 'ALL') filtered = filtered.filter(u => u.role === role);
+            if(searchTxt) filtered = filtered.filter(u => Object.values(u).join(' ').toLowerCase().includes(searchTxt));
+            
+            const tbody = document.getElementById('usersBody');
+            if(!filtered.length) { tbody.innerHTML='<tr><td colspan="7">No users found.</td></tr>'; return; }
+            tbody.innerHTML = filtered.map(u => {
+                let editBtn = '';
+                if (u.role === 'policyholder') {
+                    editBtn = `<button class="btn btn-outline" style="padding:4px 8px;font-size:12px;margin-right:5px;" onclick="openEditPolicyholderModal('${u.id}')">Edit</button>`;
+                }
+                return `
+                <tr>
+                    <td><strong>${u.full_name}</strong></td>
+                    <td>${u.email}</td>
+                    <td>${u.phone || '-'}</td>
+                    <td><span class="badge" style="background:var(--bg); border:1px solid var(--border); color:var(--text);">${u.role.toUpperCase()}</span></td>
+                    <td>${u.is_verified?'✅ Yes':'❌ No'}</td>
+                    <td><span class="badge ${u.is_blocked?'badge-inactive':'badge-active'}">${u.is_blocked?'BLOCKED':'ACTIVE'}</span></td>
+                    <td>
+                        ${editBtn}
+                        ${u.role !== 'admin' ? `<button class="btn btn-outline" style="padding:4px 8px;font-size:12px;" onclick="toggleUser('${u.id}', ${u.is_blocked})">${u.is_blocked?'Unblock':'Block'}</button>` : '-'}
+                    </td>
+                </tr>
+            `}).join('');
+        }
+
+        async function loadUsers() {
+            try {
+                const data = await apiCall('/api/admin/users');
+                window.usersData = data.items || [];
+                filterUsers();
+            } catch(err) { console.error(err); }
+        }
+
+        async function toggleUser(id, unblock) {
+            try {
+                const payload = unblock ? {} : { reason: prompt("Reason for blocking:") || "Admin blocked" };
+                await apiCall(`/api/admin/users/${id}/${unblock?'unblock':'block'}`, {
+                    method: 'POST', body: JSON.stringify(payload)
+                });
+                loadUsers();
+            } catch(err) { alert(err.message); }
+        }
+
+        /* --- All Claims --- */
+        function filterAllClaims() {
+            const status = document.getElementById('allClaimsStatusFilter').value;
+            const searchTxt = (document.getElementById('allClaimsSearch').value || '').toLowerCase();
+            let filtered = window.allClaimsData;
+            if (status !== 'ALL') {
+                filtered = filtered.filter(c => c.status.includes(status));
+            }
+            if (searchTxt) {
+                filtered = filtered.filter(c => Object.values(c).join(' ').toLowerCase().includes(searchTxt));
+            }
+            const tbody = document.getElementById('allclaimsBody');
+            if(!filtered.length) { tbody.innerHTML='<tr><td colspan="7">No claims found.</td></tr>'; return; }
+            tbody.innerHTML = filtered.map(c => `
+                <tr>
+                    <td><strong>#${c.id}</strong></td>
+                    <td>${c.policyholder_name}</td>
+                    <td>${c.diagnosis || '-'}</td>
+                    <td>${c.reviewer_name || '-'}</td>
+                    <td>${c.reviewer_decision || '-'}</td>
+                    <td><span class="badge" style="background:var(--bg); border:1px solid var(--border); color:var(--text);">${c.status}</span></td>
+                    <td>
+                        <button class="btn btn-outline" style="padding:4px 8px;font-size:12px;" onclick="openAdminOverrideModal('${c.id}')">View & Override</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function loadAllClaims() {
+            try {
+                const data = await apiCall('/api/admin/claims?page_size=1000');
+                window.allClaimsData = data.items || [];
+                filterAllClaims();
+            } catch(err) { console.error(err); }
+        }
+
+        /* --- Contact Messages --- */
+        let allContactMessages = [];
+
+        function getContactStatusBadge(status) {
+            status = (status || 'NEW').toUpperCase();
+            if (status === 'NEW') return '<span class="badge" style="background:#dcfce7; color:#166534;">🟢 New</span>';
+            if (status === 'READ') return '<span class="badge" style="background:#e0f2fe; color:#075985;">🔵 Read</span>';
+            if (status === 'PENDING') return '<span class="badge" style="background:#fef3c7; color:#92400e;">🟡 Pending</span>';
+            if (status === 'RESOLVED') return '<span class="badge" style="background:#f3f4f6; color:#374151;">✅ Resolved</span>';
+            return `<span class="badge">${status}</span>`;
+        }
+
+        function getContactPriorityBadge(priority) {
+            priority = (priority || 'MEDIUM').toUpperCase();
+            if (priority === 'HIGH') return '<span class="badge" style="background:#fee2e2; color:#b91c1c;">🔴 High Priority</span>';
+            if (priority === 'LOW') return '<span class="badge" style="background:#f3f4f6; color:#4b5563;">⚪ Low Priority</span>';
+            return '<span class="badge" style="background:#fef3c7; color:#b45309;">🟡 Medium Priority</span>';
+        }
+
+        async function loadContactMessages() {
+            try {
+                // Load stats
+                const stats = await apiCall('/api/admin/contact-messages/stats');
+                document.getElementById('contactTotal').textContent = stats.total;
+                document.getElementById('contactUnread').textContent = stats.unread;
+                document.getElementById('contactResolved').textContent = stats.resolved;
+                document.getElementById('contactToday').textContent = stats.today;
+                document.getElementById('contactTotalTrend').textContent = stats.today;
+
+                if (stats.categories) {
+                    document.getElementById('catClaim').textContent = stats.categories.claim || 0;
+                    document.getElementById('catTech').textContent = stats.categories.technical || 0;
+                    document.getElementById('catPolicy').textContent = stats.categories.policy || 0;
+                    document.getElementById('catPartner').textContent = stats.categories.partnership || 0;
+                    document.getElementById('catFeedback').textContent = stats.categories.feedback || 0;
+                }
+
+                // Update sidebar badge
+                const badge = document.getElementById('contactNavBadge');
+                if (stats.unread > 0) {
+                    badge.textContent = stats.unread;
+                    badge.style.display = 'inline-block';
+                } else {
+                    badge.style.display = 'none';
+                }
+
+                // Load messages
+                const data = await apiCall('/api/admin/contact-messages');
+                allContactMessages = data || [];
+                filterContactMessages();
+                renderActivityFeed();
+            } catch(err) { console.error(err); }
+        }
+
+        function filterContactMessages() {
+            const statusFilter = document.getElementById('contactStatusFilter').value.toUpperCase();
+            const priorityFilter = document.getElementById('contactPriorityFilter').value.toUpperCase();
+            const categoryFilter = document.getElementById('contactCategoryFilter').value.toUpperCase();
+            const q = document.getElementById('contactSearch').value.toLowerCase();
+            
+            let filtered = allContactMessages;
+            
+            if (statusFilter !== 'ALL') {
+                filtered = filtered.filter(m => (m.status || 'NEW').toUpperCase() === statusFilter);
+            }
+            if (priorityFilter !== 'ALL') {
+                filtered = filtered.filter(m => (m.priority || 'MEDIUM').toUpperCase() === priorityFilter);
+            }
+            if (categoryFilter !== 'ALL') {
+                filtered = filtered.filter(m => (m.category || 'GENERAL ENQUIRY').toUpperCase() === categoryFilter);
+            }
+            
+            if (q) {
+                filtered = filtered.filter(m => 
+                    m.full_name.toLowerCase().includes(q) || 
+                    m.email.toLowerCase().includes(q) || 
+                    m.subject.toLowerCase().includes(q) || 
+                    m.message.toLowerCase().includes(q)
+                );
+            }
+            
+            const grid = document.getElementById('contactTicketGrid');
+            if (!filtered.length) {
+                grid.innerHTML = `<div style="grid-column: 1 / -1; text-align:center; padding: 40px; color: var(--text-light); background: var(--surface); border: 1px dashed var(--border); border-radius: 12px;">📭 No Tickets Found<br><small>Try adjusting your search or filters.</small></div>`;
+                return;
+            }
+            
+            grid.innerHTML = filtered.map(m => {
+                const preview = m.message.length > 120 ? m.message.substring(0, 120) + '...' : m.message;
+                return `
+                <div class="ticket-card" onclick="openContactDrawer('${m.id}')">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 12px;">
+                        <div>
+                            <div style="font-weight: 600; color: var(--text);">${m.full_name}</div>
+                            <div style="font-size: 12px; color: var(--primary);">${m.email}</div>
+                        </div>
+                        <div style="font-size: 11px; color: var(--text-light);">${new Date(m.created_at).toLocaleDateString()}</div>
+                    </div>
+                    <div style="font-weight: 600; font-size: 15px; margin-bottom: 5px;">${m.subject}</div>
+                    <div class="ticket-preview">"${preview}"</div>
+                    <div style="margin-top: auto; padding-top: 15px; display: flex; justify-content: space-between; align-items: center;">
+                        <div style="display: flex; gap: 8px;">
+                            ${getContactStatusBadge(m.status)}
+                            ${getContactPriorityBadge(m.priority)}
+                        </div>
+                        <span style="color: var(--primary); font-size: 13px; font-weight: 600;">View &rarr;</span>
+                    </div>
+                </div>
+            `}).join('');
+        }
+
+        let currentContactMessageId = null;
+
+        function openContactDrawer(id) {
+            const msg = allContactMessages.find(m => m.id === id);
+            if(!msg) return;
+            
+            currentContactMessageId = id;
+            document.getElementById('drawerTicketId').textContent = '#' + id + ' • ' + new Date(msg.created_at).toLocaleString();
+            
+            document.getElementById('drawerName').textContent = msg.full_name;
+            document.getElementById('drawerEmail').textContent = msg.email;
+            document.getElementById('drawerEmail').href = 'mailto:' + msg.email;
+            document.getElementById('drawerAvatar').textContent = msg.full_name.charAt(0).toUpperCase();
+            
+            document.getElementById('drawerSubject').textContent = msg.subject;
+            document.getElementById('drawerMessage').textContent = msg.message;
+            
+            document.getElementById('drawerStatus').value = (msg.status || 'NEW').toUpperCase();
+            document.getElementById('drawerPriority').value = msg.priority || 'Medium';
+            document.getElementById('drawerCategory').value = msg.category || 'General Enquiry';
+            
+            document.getElementById('drawerNotes').value = msg.admin_notes || "";
+            document.getElementById('drawerReplyBtn').href = `mailto:${msg.email}?subject=RE: ${msg.subject}`;
+            
+            document.getElementById('drawerBadges').innerHTML = getContactStatusBadge(msg.status) + getContactPriorityBadge(msg.priority);
+            
+            document.getElementById('contactDrawerOverlay').classList.add('active');
+            document.getElementById('contactDrawer').classList.add('active');
+
+            // Mark as read automatically if it's NEW
+            if (!msg.is_read || (msg.status || 'NEW').toUpperCase() === 'NEW') {
+                apiCall(`/api/admin/contact-messages/${id}`, {
+                    method: 'PATCH',
+                    body: JSON.stringify({ is_read: true, status: 'READ' })
+                }).then(() => {
+                    msg.is_read = true;
+                    msg.status = 'READ';
+                    loadContactMessages();
+                }).catch(console.error);
+            }
+        }
+
+        function closeContactDrawer() {
+            document.getElementById('contactDrawerOverlay').classList.remove('active');
+            document.getElementById('contactDrawer').classList.remove('active');
+        }
+
+        async function saveContactMessage() {
+            if (!currentContactMessageId) return;
+            
+            const newStatus = document.getElementById('drawerStatus').value;
+            const newPriority = document.getElementById('drawerPriority').value;
+            const newCategory = document.getElementById('drawerCategory').value;
+            const newNotes = document.getElementById('drawerNotes').value;
+            
+            try {
+                await apiCall(`/api/admin/contact-messages/${currentContactMessageId}`, {
+                    method: 'PATCH',
+                    body: JSON.stringify({ 
+                        status: newStatus, 
+                        priority: newPriority,
+                        category: newCategory,
+                        admin_notes: newNotes 
+                    })
+                });
+                closeContactDrawer();
+                loadContactMessages();
+            } catch(err) {
+                alert("Failed to update message: " + err.message);
+            }
+        }
+
+        async function deleteContactMessage() {
+            if (!currentContactMessageId) return;
+            if (!confirm('Are you sure you want to delete this ticket? This cannot be undone.')) return;
+            
+            try {
+                await apiCall(`/api/admin/contact-messages/${currentContactMessageId}`, { method: 'DELETE' });
+                closeContactDrawer();
+                loadContactMessages();
+            } catch(err) {
+                alert("Failed to delete ticket: " + err.message);
+            }
+        }
+
+        async function exportContactMessages() {
+            try {
+                const res = await fetch('/api/admin/contact-messages/export', {
+                    headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+                });
+                if (!res.ok) throw new Error('Export failed');
+                const blob = await res.blob();
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'contact_messages.csv';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                URL.revokeObjectURL(url);
+            } catch (err) {
+                alert('Failed to export messages: ' + err.message);
+            }
+        }
+
+        function renderActivityFeed() {
+            const feed = document.getElementById('activityFeedContainer');
+            if(!feed || allContactMessages.length === 0) return;
+            
+            // Generate some mock activity based on the latest messages
+            const activities = [];
+            const recent = allContactMessages.slice(0, 5);
+            
+            recent.forEach(m => {
+                activities.push({
+                    time: new Date(m.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
+                    desc: `New <strong>${m.category || 'enquiry'}</strong> received from ${m.full_name}`
+                });
+                if (m.admin_notes) {
+                    activities.push({
+                        time: "Recently",
+                        desc: `Admin added internal notes to ticket #${m.id}`
+                    });
+                }
+                if (m.status === 'RESOLVED') {
+                    activities.push({
+                        time: "Recently",
+                        desc: `Ticket #${m.id} marked as Resolved`
+                    });
+                }
+            });
+            
+            activities.slice(0, 8).sort(() => Math.random() - 0.5); // Randomize slight mix for visual effect
+            
+            feed.innerHTML = activities.map(a => `
+                <div class="activity-item">
+                    <div class="activity-time">${a.time}</div>
+                    <div class="activity-desc">${a.desc}</div>
+                </div>
+            `).join('');
+        }
+
+        async function openAdminOverrideModal(claimId) {
+            currentEscalatedId = claimId; // Reuse this variable
+            document.getElementById('escClaimId').textContent = claimId;
+            
+            try {
+                const data = await apiCall(`/api/admin/claims/${claimId}`);
+                
+                let aiText = "Pending AI Processing";
+                if (data.pre_assessment_brief) {
+                    aiText = `<pre style="font-size:12px; white-space:pre-wrap; background:var(--bg); padding:8px; border-radius:4px; max-height:200px; overflow-y:auto;">${data.pre_assessment_brief}</pre>`;
+                } else if (data.recommendation && data.recommendation.action) {
+                    aiText = `Recommendation: <strong>${data.recommendation.action}</strong> (${Math.round(data.recommendation.confidence_score * 100)}% conf)<br>`;
+                    aiText += `Reasons: ${data.recommendation.reasons.join(', ')}`;
+                }
+
+                document.getElementById('escDetails').innerHTML = `
+                    <p><strong>Status:</strong> ${data.status}</p>
+                    <p><strong>Patient:</strong> ${data.policyholder_name}</p>
+                    <p><strong>Amount:</strong> ${formatCurrency(data.claim_amount)}</p>
+                    <hr style="margin:10px 0; border:none; border-top:1px solid #ddd;">
+                    <p><strong>Reviewer:</strong> ${data.reviewer_decision ? data.reviewer_decision.reviewer_name : "N/A"}</p>
+                    <p><strong>Reviewer Decision:</strong> ${data.reviewer_decision ? data.reviewer_decision.decision : "N/A"}</p>
+                    <p><strong>Reviewer Comments:</strong> <br><i>"${data.reviewer_decision ? data.reviewer_decision.comments : ""}"</i></p>
+                    <hr style="margin:10px 0; border:none; border-top:1px solid #ddd;">
+                    <div style="background:var(--surface); padding:10px; border-radius:6px; border:1px solid var(--border);">
+                        <p style="margin-bottom:5px;"><strong>AI Pre-Assessment Brief & Extracted Data:</strong></p>
+                        ${aiText}
+                    </div>
+                `;
+                
+                document.getElementById('decisionModal').classList.add('active');
+            } catch(err) { alert(err.message); }
+        }
+
+        /* --- Escalated Claims --- */
+        function filterEscalated() {
+            const searchTxt = (document.getElementById('escalatedSearch').value || '').toLowerCase();
+            let filtered = window.escalatedData;
+            if (searchTxt) {
+                filtered = filtered.filter(e => Object.values(e).join(' ').toLowerCase().includes(searchTxt));
+            }
+            const tbody = document.getElementById('escalatedBody');
+            if(!filtered.length) { tbody.innerHTML='<tr><td colspan="5">No escalated claims found.</td></tr>'; return; }
+            tbody.innerHTML = filtered.map(e => `
+                <tr>
+                    <td><strong>#${e.id}</strong></td>
+                    <td>${e.diagnosis || '-'}</td>
+                    <td>${formatCurrency(e.claim_amount)}</td>
+                    <td>${e.status}</td>
+                    <td>
+                        <button class="btn btn-primary" style="padding:4px 8px;font-size:12px;" onclick="openEscalatedDecision('${e.id}')">Review</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function loadEscalated() {
+            try {
+                // The new endpoint for escalated claims returns basic list from /claims but filtered
+                const data = await apiCall('/api/admin/claims?status_filter=ESCALATED');
+                window.escalatedData = data.items || [];
+                filterEscalated();
+            } catch(err) { console.error(err); }
+        }
+
+        async function openEscalatedDecision(claimId) {
+            currentEscalatedId = claimId;
+            document.getElementById('escClaimId').textContent = claimId;
+            
+            try {
+                const data = await apiCall(`/api/admin/claims/${claimId}`);
+                
+                let aiText = "No AI Data";
+                if (data.pre_assessment_brief) {
+                    aiText = `<pre style="font-size:12px; white-space:pre-wrap; background:var(--bg); padding:8px; border-radius:4px; max-height:200px; overflow-y:auto;">${data.pre_assessment_brief}</pre>`;
+                } else if (data.recommendation && data.recommendation.action) {
+                    aiText = `Action: <strong>${data.recommendation.action}</strong><br>Reasons: ${data.recommendation.reasons.join(', ')}`;
+                }
+
+                document.getElementById('escDetails').innerHTML = `
+                    <p><strong>Escalated By:</strong> ${data.reviewer_decision ? data.reviewer_decision.reviewer_name : "Unknown"}</p>
+                    <p><strong>Reviewer Comments:</strong> <br><i>"${data.reviewer_decision ? data.reviewer_decision.comments : "None"}"</i></p>
+                    <hr style="margin:10px 0; border:none; border-top:1px solid #ddd;">
+                    <p><strong>Diagnosis:</strong> ${data.diagnosis}</p>
+                    <p><strong>Amount:</strong> ${formatCurrency(data.claim_amount)}</p>
+                    <div style="background:var(--surface); padding:10px; border-radius:6px; border:1px solid var(--border); margin-top:10px;">
+                        <p style="margin-bottom:5px;"><strong>AI Pre-Assessment Brief & Extracted Data:</strong></p>
+                        ${aiText}
+                    </div>
+                `;
+                
+                document.getElementById('decisionModal').classList.add('active');
+            } catch(err) { alert(err.message); }
+        }
+
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+        async function submitAdminDecision(decision) {
+            const comments = document.getElementById('adminComments').value.trim();
+            if(!comments) return alert('Admin comments are required.');
+
+            try {
+                // If we are looking at an escalated claim, it should use the escalated decision endpoint.
+                // Alternatively, we use the override endpoint. We can just use the override endpoint for everything!
+                await apiCall(`/api/admin/claims/${currentEscalatedId}/override`, {
+                    method: 'POST', body: JSON.stringify({ decision: decision, comments: comments })
+                });
+                alert('Decision saved.');
+                closeModal('decisionModal');
+                loadEscalated();
+                loadDashboard();
+            } catch(err) { alert(err.message); }
+        }
+
+        async function logout() {
+            const currentToken = localStorage.getItem('token');
+            if (currentToken) {
+                await fetch('/api/auth/logout', {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${currentToken}` }
+                }).catch(() => {});
+            }
+            localStorage.removeItem('token');
+            window.location.href = '/';
+        }
+    </script>
+
+    <script>
+        function createPasswordRulesHTML(id) {
+            return `
+                <div id="${id}" class="password-rules">
+                    <div class="rule-item rule-length"><span class="icon"><svg class="rule-icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></span> 8+ characters</div>
+                    <div class="rule-item rule-upper"><span class="icon"><svg class="rule-icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></span> 1 uppercase letter</div>
+                    <div class="rule-item rule-lower"><span class="icon"><svg class="rule-icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></span> 1 lowercase letter</div>
+                    <div class="rule-item rule-number"><span class="icon"><svg class="rule-icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></span> 1 number</div>
+                    <div class="rule-item rule-special"><span class="icon"><svg class="rule-icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></span> 1 special char (@$!%*?&_-#)</div>
+                </div>
+            `;
+        }
+
+        function attachPasswordValidator(inputId, rulesContainerId, showRules = true) {
+            const input = document.getElementById(inputId);
+            if(!input) return;
+
+            // Add wrapper and toggle eye
+            const wrapper = document.createElement('div');
+            wrapper.className = 'pwd-wrapper';
+            input.parentNode.insertBefore(wrapper, input);
+            wrapper.appendChild(input);
+
+            const toggleBtn = document.createElement('button');
+            toggleBtn.type = 'button';
+            toggleBtn.className = 'pwd-toggle';
+            toggleBtn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>`;
+            
+            toggleBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                if(input.type === 'password') {
+                    input.type = 'text';
+                    toggleBtn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>`;
+                } else {
+                    input.type = 'password';
+                    toggleBtn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>`;
+                }
+            });
+            wrapper.appendChild(toggleBtn);
+
+            if(!showRules) return; // Only toggle eye
+
+            // Add rules container
+            if (rulesContainerId && !document.getElementById(rulesContainerId)) {
+                wrapper.insertAdjacentHTML('afterend', createPasswordRulesHTML(rulesContainerId));
+            }
+            const container = document.getElementById(rulesContainerId);
+            if(!container) return;
+
+            const rules = {
+                length: { regex: /.{8,}/, el: container.querySelector('.rule-length') },
+                upper: { regex: /[A-Z]/, el: container.querySelector('.rule-upper') },
+                lower: { regex: /[a-z]/, el: container.querySelector('.rule-lower') },
+                number: { regex: /[0-9]/, el: container.querySelector('.rule-number') },
+                special: { regex: /[@$!%*?&_\-#]/, el: container.querySelector('.rule-special') }
+            };
+
+            const checkIcon = `<svg class="rule-icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+            const crossIcon = `<svg class="rule-icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`;
+
+            input.addEventListener('focus', () => {
+                container.classList.add('active');
+            });
+
+            input.addEventListener('input', () => {
+                const val = input.value;
+                // Optional logic: hide rules if empty and not required, but keep simple
+                for (const [key, rule] of Object.entries(rules)) {
+                    if(!rule.el) continue;
+                    const iconSpan = rule.el.querySelector('.icon');
+                    if (rule.regex.test(val)) {
+                        rule.el.classList.add('valid');
+                        if(iconSpan) iconSpan.innerHTML = checkIcon;
+                    } else {
+                        rule.el.classList.remove('valid');
+                        if(iconSpan) iconSpan.innerHTML = crossIcon;
+                    }
+                }
+            });
+        }
+    </script>
+
+<script>
+        document.addEventListener('DOMContentLoaded', () => {
+            attachPasswordValidator('revPass', 'revPassRules', true);
+            attachPasswordValidator('phPass', 'phPassRules', true);
+        });
+</script>
+</body>
+</html>

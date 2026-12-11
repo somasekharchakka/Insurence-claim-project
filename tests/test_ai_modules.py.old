@@ -1,0 +1,272 @@
+"""
+NexClaim AI Module Tests.
+
+Unit tests for OCR, extraction, validation, risk scoring,
+recommendation, confidence scoring, and brief generation.
+"""
+
+import pytest
+from datetime import datetime, timedelta
+from unittest.mock import MagicMock, patch
+
+from app.ai.extraction.extraction import ClaimExtractor, PolicyExtractor
+from app.ai.risk_scoring.risk_scoring import RiskScorer
+from app.ai.recommendation_engine.recommendation_engine import RecommendationEngine
+from app.ai.confidence_scoring.confidence_scoring import ConfidenceScorer
+from app.ai.explainability.explainability import ExplainabilityGenerator
+from app.ai.pre_assessment_brief.pre_assessment_brief import PreAssessmentBriefGenerator
+from app.ai.policy_validation.policy_validation import PolicyValidator
+
+
+class TestClaimExtractor:
+    """Tests for claim document information extraction."""
+
+    def setup_method(self):
+        self.extractor = ClaimExtractor()
+
+    def test_extract_policy_number(self):
+        text = "Policy Number: POL-12345-ABC\nPatient Name: John Doe"
+        result = self.extractor.extract(text)
+        assert result["policy_number"] == "POL-12345-ABC"
+
+    def test_extract_patient_name(self):
+        text = "Patient Name: Jane Smith\nHospital Name: City Hospital"
+        result = self.extractor.extract(text)
+        assert result["patient_name"] == "Jane Smith"
+
+    def test_extract_claim_amount(self):
+        text = "Claim Amount: Rs. 50,000.00\nDiagnosis: Fever"
+        result = self.extractor.extract(text)
+        assert result["claim_amount"] == 50000.0
+
+    def test_extract_diagnosis(self):
+        text = "Diagnosis: Dengue Fever\nAdmission Date: 15/03/2024"
+        result = self.extractor.extract(text)
+        assert result["diagnosis"] is not None
+        assert "Dengue" in result["diagnosis"]
+
+    def test_extract_admission_date(self):
+        text = "Admission Date: 15/03/2024\nDischarge Date: 20/03/2024"
+        result = self.extractor.extract(text)
+        assert result["admission_date"] is not None
+
+    def test_extract_empty_text(self):
+        result = self.extractor.extract("")
+        assert result["claim_amount"] == 0.0
+
+
+class TestPolicyExtractor:
+    """Tests for policy document extraction."""
+
+    def setup_method(self):
+        self.extractor = PolicyExtractor()
+
+    def test_extract_policy_number(self):
+        text = "Policy Number: POL-9999\nPolicy Name: Health Shield Plus"
+        result = self.extractor.extract(text)
+        assert result["policy_number"] == "POL-9999"
+
+    def test_extract_coverage_limit(self):
+        text = "Sum Insured: Rs. 5,00,000\nWaiting Period: 30 days"
+        result = self.extractor.extract(text)
+        assert result["coverage_limit"] == 500000.0
+
+    def test_extract_waiting_period_days(self):
+        text = "Waiting Period: 90 days before claims are accepted."
+        result = self.extractor.extract(text)
+        assert result["waiting_period_days"] == 90
+
+    def test_extract_waiting_period_months(self):
+        text = "Waiting Period: 2 months for pre-existing conditions."
+        result = self.extractor.extract(text)
+        assert result["waiting_period_days"] == 60
+
+    def test_extract_covered_diseases(self):
+        text = "Diseases Covered: Malaria, Dengue, Typhoid, Cancer"
+        result = self.extractor.extract(text)
+        assert len(result["covered_diseases"]) >= 3
+
+
+class TestRiskScorer:
+    """Tests for logistic regression risk scoring."""
+
+    def setup_method(self):
+        self.scorer = RiskScorer()
+
+    def test_low_risk_all_valid(self):
+        result = self.scorer.score(
+            claim_amount=10000,
+            coverage_limit=500000,
+            is_disease_covered=True,
+            is_waiting_period_met=True,
+            is_premium_paid=True,
+            ocr_quality_score=0.9,
+        )
+        assert result["risk_level"] == "LOW"
+        assert result["probability"] < 0.35
+
+    def test_high_risk_all_violated(self):
+        result = self.scorer.score(
+            claim_amount=600000,
+            coverage_limit=500000,
+            is_disease_covered=False,
+            is_waiting_period_met=False,
+            is_premium_paid=False,
+            ocr_quality_score=0.1,
+        )
+        assert result["risk_level"] == "HIGH"
+        assert result["probability"] >= 0.65
+
+    def test_medium_risk_partial(self):
+        result = self.scorer.score(
+            claim_amount=400000,
+            coverage_limit=500000,
+            is_disease_covered=True,
+            is_waiting_period_met=False,
+            is_premium_paid=True,
+            ocr_quality_score=0.7,
+        )
+        assert result["risk_level"] in ("MEDIUM", "HIGH")
+
+    def test_probability_bounds(self):
+        result = self.scorer.score(
+            claim_amount=0,
+            coverage_limit=100000,
+            is_disease_covered=True,
+            is_waiting_period_met=True,
+            is_premium_paid=True,
+            ocr_quality_score=1.0,
+        )
+        assert 0.0 <= result["probability"] <= 1.0
+
+
+class TestRecommendationEngine:
+    """Tests for recommendation logic."""
+
+    def setup_method(self):
+        self.engine = RecommendationEngine()
+
+    def test_approve_when_all_valid_low_risk(self):
+        validation = {
+            "is_policy_active": True,
+            "is_premium_paid": True,
+            "is_disease_covered": True,
+            "is_within_limit": True,
+            "is_waiting_period_met": True,
+        }
+        result = self.engine.recommend(validation, "LOW", 0.15, 0.85)
+        assert result["action"] == "APPROVE_RECOMMENDATION"
+
+    def test_reject_when_policy_inactive(self):
+        validation = {
+            "is_policy_active": False,
+            "is_premium_paid": True,
+            "is_disease_covered": True,
+            "is_within_limit": True,
+            "is_waiting_period_met": True,
+        }
+        result = self.engine.recommend(validation, "LOW", 0.10, 0.90)
+        assert result["action"] == "REJECT_RECOMMENDATION"
+
+    def test_escalate_when_high_risk(self):
+        validation = {
+            "is_policy_active": True,
+            "is_premium_paid": True,
+            "is_disease_covered": True,
+            "is_within_limit": True,
+            "is_waiting_period_met": True,
+        }
+        result = self.engine.recommend(validation, "HIGH", 0.80, 0.75)
+        assert result["action"] == "ESCALATE"
+
+    def test_escalate_when_low_confidence(self):
+        validation = {
+            "is_policy_active": True,
+            "is_premium_paid": True,
+            "is_disease_covered": True,
+            "is_within_limit": True,
+            "is_waiting_period_met": True,
+        }
+        result = self.engine.recommend(validation, "LOW", 0.20, 0.30)
+        assert result["action"] == "ESCALATE"
+
+
+class TestConfidenceScorer:
+    """Tests for confidence score calculation."""
+
+    def setup_method(self):
+        self.scorer = ConfidenceScorer()
+
+    def test_high_confidence_all_present(self):
+        fields = {
+            "policy_number": "POL-001",
+            "patient_name": "John",
+            "hospital_name": "City Hospital",
+            "diagnosis": "Fever",
+            "admission_date": "2024-01-01",
+            "discharge_date": "2024-01-05",
+            "claim_amount": 50000,
+        }
+        validation = {
+            "is_policy_active": True,
+            "is_premium_paid": True,
+            "is_disease_covered": True,
+            "is_within_limit": True,
+            "is_waiting_period_met": True,
+        }
+        score = self.scorer.score([0.9, 0.85], fields, True, validation)
+        assert score >= 0.7
+
+    def test_zero_confidence_no_data(self):
+        score = self.scorer.score([], {}, False, {})
+        assert score == 0.0
+
+    def test_score_in_bounds(self):
+        score = self.scorer.score([0.5], {"policy_number": "X"}, True, {})
+        assert 0.0 <= score <= 1.0
+
+
+class TestPolicyValidator:
+    """Tests for policy validation."""
+
+    def setup_method(self):
+        self.validator = PolicyValidator()
+
+    def _make_policy(self, **kwargs):
+        """Create a mock policy object."""
+        policy = MagicMock()
+        policy.is_active = kwargs.get("is_active", True)
+        policy.premium_paid_until = kwargs.get("premium_paid_until", None)
+        policy.coverage_limit = kwargs.get("coverage_limit", 500000.0)
+        policy.waiting_period_days = kwargs.get("waiting_period_days", 0)
+        policy.covered_diseases_list = kwargs.get("covered_diseases", ["Dengue", "Fever"])
+        policy.created_at = datetime.utcnow() - timedelta(days=365)
+        policy.id = 1
+        policy.policy_number = "POL-001"
+        return policy
+
+    def test_all_pass_valid_claim(self):
+        policy = self._make_policy()
+        result = self.validator.validate(
+            policy=policy,
+            claim_amount=10000,
+            diagnosis="Dengue Fever",
+            admission_date=datetime.utcnow(),
+        )
+        assert result["is_policy_active"] is True
+        assert result["is_premium_paid"] is True
+        assert result["is_within_limit"] is True
+
+    def test_inactive_policy_fails(self):
+        policy = self._make_policy(is_active=False)
+        result = self.validator.validate(
+            policy=policy, claim_amount=1000, diagnosis="Fever", admission_date=datetime.utcnow()
+        )
+        assert result["is_policy_active"] is False
+
+    def test_claim_exceeds_limit_fails(self):
+        policy = self._make_policy(coverage_limit=10000)
+        result = self.validator.validate(
+            policy=policy, claim_amount=50000, diagnosis="Fever", admission_date=datetime.utcnow()
+        )
+        assert result["is_within_limit"] is False
